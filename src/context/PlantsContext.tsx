@@ -1,8 +1,15 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Plant } from '../types/plant';
+import {
+  cancelAllReminders,
+  cancelPlantReminder,
+  requestNotificationPermission,
+  schedulePlantReminder,
+} from '../utils/notifications';
 
 const STORAGE_KEY = 'plant_diary_plants';
+const REMINDERS_KEY = 'plant_diary_reminders';
 
 export interface NewPlantInput {
   name: string;
@@ -15,9 +22,11 @@ export interface NewPlantInput {
 interface PlantsContextValue {
   plants: Plant[];
   isLoading: boolean;
+  remindersEnabled: boolean;
   addPlant: (input: NewPlantInput) => void;
   waterPlant: (id: string) => void;
   removePlant: (id: string) => void;
+  toggleReminders: () => Promise<{ ok: boolean; message: string }>;
 }
 
 const PlantsContext = createContext<PlantsContextValue | undefined>(undefined);
@@ -25,10 +34,11 @@ const PlantsContext = createContext<PlantsContextValue | undefined>(undefined);
 export function PlantsProvider({ children }: { children: React.ReactNode }) {
   const [plants, setPlants] = useState<Plant[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [remindersEnabled, setRemindersEnabled] = useState<boolean>(false);
 
-  // Load saved plants from AsyncStorage when the app starts
+  // Load saved plants and reminder setting from AsyncStorage when the app starts
   useEffect(() => {
-    async function loadPlants() {
+    async function loadData() {
       try {
         const storedPlants = await AsyncStorage.getItem(STORAGE_KEY);
         if (storedPlants !== null) {
@@ -52,6 +62,11 @@ export function PlantsProvider({ children }: { children: React.ReactNode }) {
           });
           setPlants(normalized);
         }
+
+        const storedReminders = await AsyncStorage.getItem(REMINDERS_KEY);
+        if (storedReminders === 'true') {
+          setRemindersEnabled(true);
+        }
       } catch (error) {
         console.error('Failed to load plants from storage:', error);
       } finally {
@@ -59,16 +74,19 @@ export function PlantsProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    loadPlants();
+    loadData();
   }, []);
 
+  // Save the updated plant list to AsyncStorage
   function savePlants(updatedPlants: Plant[]) {
     AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updatedPlants)).catch(
-      (error) => console.error('Failed to save plants:', error)
+      (error) => {
+        console.error('Failed to save plants to storage:', error);
+      }
     );
   }
 
-  // Add a plant immutably (new array instead of push)
+  // Add a new plant by creating a new array (without using push)
   function addPlant(input: NewPlantInput) {
     const now = Date.now();
     const newPlant: Plant = {
@@ -82,43 +100,98 @@ export function PlantsProvider({ children }: { children: React.ReactNode }) {
       wateringHistory: [now],
     };
 
-    setPlants((current) => {
-      const updated = [newPlant, ...current];
-      savePlants(updated);
-      return updated;
+    setPlants((currentPlants) => {
+      const updatedPlants = [newPlant, ...currentPlants];
+      savePlants(updatedPlants);
+      return updatedPlants;
     });
+
+    if (remindersEnabled) {
+      schedulePlantReminder(newPlant);
+    }
   }
 
-  // Update lastWatered and record in wateringHistory using map
+  // Update lastWatered and append to wateringHistory using map (returns a new array)
   function waterPlant(id: string) {
     const now = Date.now();
-    setPlants((current) => {
-      const updated = current.map((plant) =>
-        plant.id === id
-          ? {
-              ...plant,
-              lastWatered: now,
-              wateringHistory: [now, ...plant.wateringHistory].slice(0, 12),
-            }
-          : plant
-      );
-      savePlants(updated);
-      return updated;
+    let wateredPlant: Plant | null = null;
+
+    setPlants((currentPlants) => {
+      const updatedPlants = currentPlants.map((plant) => {
+        if (plant.id === id) {
+          wateredPlant = {
+            ...plant,
+            lastWatered: now,
+            wateringHistory: [now, ...plant.wateringHistory].slice(0, 12),
+          };
+          return wateredPlant;
+        }
+        return plant;
+      });
+      savePlants(updatedPlants);
+      return updatedPlants;
     });
+
+    if (remindersEnabled && wateredPlant) {
+      schedulePlantReminder(wateredPlant);
+    }
   }
 
-  // Remove a plant using filter
+  // Remove a plant by id using filter (returns a new array)
   function removePlant(id: string) {
-    setPlants((current) => {
-      const updated = current.filter((plant) => plant.id !== id);
-      savePlants(updated);
-      return updated;
+    setPlants((currentPlants) => {
+      const updatedPlants = currentPlants.filter((plant) => plant.id !== id);
+      savePlants(updatedPlants);
+      return updatedPlants;
     });
+
+    cancelPlantReminder(id);
+  }
+
+  // Enable or disable local watering reminder notifications
+  async function toggleReminders(): Promise<{ ok: boolean; message: string }> {
+    if (remindersEnabled) {
+      setRemindersEnabled(false);
+      await AsyncStorage.setItem(REMINDERS_KEY, 'false');
+      await cancelAllReminders();
+      return { ok: true, message: 'Watering reminders turned off.' };
+    }
+
+    const granted = await requestNotificationPermission();
+    if (!granted) {
+      return {
+        ok: false,
+        message:
+          'Notifications are blocked or unavailable here. Try on your phone in Expo Go.',
+      };
+    }
+
+    setRemindersEnabled(true);
+    await AsyncStorage.setItem(REMINDERS_KEY, 'true');
+
+    for (const plant of plants) {
+      await schedulePlantReminder(plant);
+    }
+
+    return {
+      ok: true,
+      message: `Scheduled reminders for ${plants.length} ${
+        plants.length === 1 ? 'specimen' : 'specimens'
+      }.`,
+    };
   }
 
   return (
     <PlantsContext.Provider
-      value={{ plants, isLoading, addPlant, waterPlant, removePlant }}
+      value={{
+        plants,
+        isLoading,
+        remindersEnabled,
+        addPlant,
+        waterPlant,
+        removePlant,
+        toggleReminders,
+      }}
     >
       {children}
     </PlantsContext.Provider>

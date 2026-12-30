@@ -9,9 +9,9 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { usePlants } from '../context/PlantsContext';
-import { needsWater } from '../types/plant';
-import { PlantCard } from '../components/PlantCard';
+import { usePlants } from '../../context/PlantsContext';
+import { needsWater } from '../../types/plant';
+import { PlantCard } from '../../components/PlantCard';
 
 export default function HomeScreen() {
   const { plants, isLoading } = usePlants();
@@ -25,7 +25,7 @@ export default function HomeScreen() {
     );
   }
 
-  // Sort a new copy so plants needing water appear first
+  // Sort a new copy so plants needing water come first
   const sortedPlants = [...plants].sort((a, b) => {
     const aPriority = needsWater(a) ? 0 : 1;
     const bPriority = needsWater(b) ? 0 : 1;
@@ -38,8 +38,16 @@ export default function HomeScreen() {
         <View style={styles.emptyWrapper}>
           <Text style={styles.emptyTitle}>No Plants Yet</Text>
           <Text style={styles.emptySubtitle}>
-            Tap the button below to add your first room plant.
+            Add your first plant to track where it lives and when it needs
+            water.
           </Text>
+          <Pressable
+            style={styles.addButton}
+            onPress={() => router.push('/add')}
+          >
+            <Ionicons name="add" size={20} color="#FFFFFF" />
+            <Text style={styles.addButtonText}>Add a Plant</Text>
+          </Pressable>
         </View>
       ) : (
         <FlatList
@@ -59,22 +67,15 @@ export default function HomeScreen() {
           )}
         />
       )}
-
-      <View style={styles.footer}>
-        <Pressable
-          style={styles.addButton}
-          onPress={() => router.push('/add')}
-        >
-          <Ionicons name="add" size={20} color="#FFFFFF" />
-          <Text style={styles.addButtonText}>Add a Plant</Text>
-        </Pressable>
-      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#F2F2F7' },
+  screen: {
+    flex: 1,
+    backgroundColor: '#F2F2F7',
+  },
   centered: {
     flex: 1,
     alignItems: 'center',
@@ -82,25 +83,44 @@ const styles = StyleSheet.create({
     backgroundColor: '#F2F2F7',
     gap: 12,
   },
-  loadingText: { fontSize: 15, color: '#8E8E93' },
-  listContent: { padding: 16 },
+  loadingText: {
+    fontSize: 15,
+    color: '#8E8E93',
+  },
+  listContent: {
+    padding: 16,
+  },
   emptyWrapper: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 32,
   },
-  emptyTitle: { fontSize: 22, fontWeight: '700', color: '#000000', marginBottom: 8 },
-  emptySubtitle: { fontSize: 15, color: '#8E8E93', textAlign: 'center', lineHeight: 22 },
-  footer: { padding: 16, paddingBottom: 24 },
+  emptyTitle: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: '#000000',
+    marginBottom: 8,
+  },
+  emptySubtitle: {
+    fontSize: 15,
+    color: '#8E8E93',
+    textAlign: 'center',
+    lineHeight: 22,
+    marginBottom: 24,
+  },
   addButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
     backgroundColor: '#248A3D',
-    borderRadius: 14,
-    paddingVertical: 15,
+    paddingHorizontal: 22,
+    paddingVertical: 14,
+    borderRadius: 999,
     gap: 6,
   },
-  addButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
+  addButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+  },
 });

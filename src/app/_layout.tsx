@@ -16,12 +16,11 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: '#F2F2F7' },
         }}
       >
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen
-          name="index"
-          options={{ title: 'My Plants', headerBackVisible: false }}
+          name="plant/[id]"
+          options={{ title: 'Plant', headerBackTitle: 'My Plants' }}
         />
-        <Stack.Screen name="add" options={{ title: 'Add a Plant' }} />
-        <Stack.Screen name="plant/[id]" options={{ title: 'Plant Details' }} />
       </Stack>
     </PlantsProvider>
   );

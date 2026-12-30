@@ -13,7 +13,7 @@ import {
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
-import { usePlants } from '../context/PlantsContext';
+import { usePlants } from '../../context/PlantsContext';
 
 const QUICK_DAYS = [2, 3, 7, 14];
 
@@ -105,7 +105,12 @@ export default function AddPlantScreen() {
       notes: notes.trim(),
     });
 
-    router.back();
+    setName('');
+    setPlace('');
+    setNotes('');
+    setEveryDaysText('3');
+    setPhotoUri(null);
+    router.navigate('/');
   }
 
   return (
@@ -260,9 +265,19 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   galleryBtnText: { color: '#000000', fontWeight: '600', fontSize: 15 },
-  preview: { width: '100%', height: 190, borderRadius: 14, marginTop: 12 },
+  preview: {
+    width: '100%',
+    height: 190,
+    borderRadius: 14,
+    marginTop: 12,
+  },
   warningText: { color: '#FF3B30', fontSize: 13, marginTop: 10 },
-  errorText: { color: '#FF3B30', fontSize: 14, fontWeight: '600', marginTop: 14 },
+  errorText: {
+    color: '#FF3B30',
+    fontSize: 14,
+    fontWeight: '600',
+    marginTop: 14,
+  },
   saveButton: {
     backgroundColor: '#248A3D',
     borderRadius: 14,

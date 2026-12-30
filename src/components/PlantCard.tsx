@@ -1,7 +1,7 @@
 import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Plant, needsWater } from '../types/plant';
+import { Plant, getDaysRemaining, needsWater } from '../types/plant';
 
 interface PlantCardProps {
   plant: Plant;
@@ -10,14 +10,20 @@ interface PlantCardProps {
 
 export function PlantCard({ plant, onPress }: PlantCardProps) {
   const thirsty = needsWater(plant);
+  const daysLeft = getDaysRemaining(plant);
+  const frequency =
+    plant.everyDays === 1 ? 'Every day' : `Every ${plant.everyDays} days`;
 
   return (
-    <Pressable onPress={onPress} style={styles.row}>
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
       {plant.photoUri ? (
         <Image source={{ uri: plant.photoUri }} style={styles.thumb} />
       ) : (
         <View style={styles.thumbPlaceholder}>
-          <Ionicons name="leaf-outline" size={26} color="#248A3D" />
+          <Ionicons name="leaf" size={26} color="#248A3D" />
         </View>
       )}
 
@@ -26,9 +32,13 @@ export function PlantCard({ plant, onPress }: PlantCardProps) {
           {plant.name}
         </Text>
         <Text style={styles.place} numberOfLines={1}>
-          {plant.place}
+          {plant.place} • {frequency}
         </Text>
-        {thirsty && <Text style={styles.needsWater}>Needs water</Text>}
+        <View style={[styles.badge, thirsty && styles.badgeThirsty]}>
+          <Text style={[styles.badgeText, thirsty && styles.badgeTextThirsty]}>
+            {thirsty ? 'Needs water' : `In ${daysLeft}d`}
+          </Text>
+        </View>
       </View>
 
       <Ionicons name="chevron-forward" size={18} color="#8E8E93" />
@@ -41,20 +51,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    borderRadius: 16,
     padding: 12,
-    marginBottom: 10,
+    marginBottom: 12,
     gap: 12,
   },
+  pressed: {
+    opacity: 0.82,
+  },
   thumb: {
-    width: 64,
-    height: 64,
-    borderRadius: 10,
+    width: 68,
+    height: 68,
+    borderRadius: 12,
   },
   thumbPlaceholder: {
-    width: 64,
-    height: 64,
-    borderRadius: 10,
+    width: 68,
+    height: 68,
+    borderRadius: 12,
     backgroundColor: '#E8F7EC',
     alignItems: 'center',
     justifyContent: 'center',
@@ -63,19 +76,32 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   name: {
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: '600',
     color: '#000000',
   },
   place: {
-    fontSize: 14,
-    color: '#666666',
-    marginTop: 2,
+    fontSize: 13,
+    color: '#8E8E93',
+    marginTop: 3,
   },
-  needsWater: {
+  badge: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#E8F7EC',
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 999,
+    marginTop: 6,
+  },
+  badgeThirsty: {
+    backgroundColor: '#FFE9E8',
+  },
+  badgeText: {
     fontSize: 12,
     fontWeight: '600',
+    color: '#248A3D',
+  },
+  badgeTextThirsty: {
     color: '#FF3B30',
-    marginTop: 4,
   },
 });

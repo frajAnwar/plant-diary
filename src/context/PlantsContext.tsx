@@ -9,6 +9,7 @@ export interface NewPlantInput {
   place: string;
   everyDays: number;
   photoUri: string | null;
+  notes?: string;
 }
 
 interface PlantsContextValue {
@@ -31,7 +32,25 @@ export function PlantsProvider({ children }: { children: React.ReactNode }) {
       try {
         const storedPlants = await AsyncStorage.getItem(STORAGE_KEY);
         if (storedPlants !== null) {
-          setPlants(JSON.parse(storedPlants));
+          const rawList: Partial<Plant>[] = JSON.parse(storedPlants);
+          const normalized: Plant[] = rawList.map((item) => {
+            const watered = item.lastWatered ?? Date.now();
+            return {
+              id: item.id ?? Date.now().toString(),
+              name: item.name ?? 'Unnamed plant',
+              place: item.place ?? 'Room',
+              everyDays: item.everyDays ?? 3,
+              lastWatered: watered,
+              photoUri: item.photoUri ?? null,
+              notes: item.notes ?? '',
+              wateringHistory:
+                Array.isArray(item.wateringHistory) &&
+                item.wateringHistory.length > 0
+                  ? item.wateringHistory
+                  : [watered],
+            };
+          });
+          setPlants(normalized);
         }
       } catch (error) {
         console.error('Failed to load plants from storage:', error);
@@ -49,15 +68,18 @@ export function PlantsProvider({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Add a plant by creating a new array (without using push)
+  // Add a plant immutably (new array instead of push)
   function addPlant(input: NewPlantInput) {
+    const now = Date.now();
     const newPlant: Plant = {
-      id: Date.now().toString(),
+      id: now.toString(),
       name: input.name,
       place: input.place,
       everyDays: input.everyDays,
-      lastWatered: Date.now(),
+      lastWatered: now,
       photoUri: input.photoUri,
+      notes: input.notes ?? '',
+      wateringHistory: [now],
     };
 
     setPlants((current) => {
@@ -67,18 +89,25 @@ export function PlantsProvider({ children }: { children: React.ReactNode }) {
     });
   }
 
-  // Update lastWatered using map (returns a new array)
+  // Update lastWatered and record in wateringHistory using map
   function waterPlant(id: string) {
+    const now = Date.now();
     setPlants((current) => {
       const updated = current.map((plant) =>
-        plant.id === id ? { ...plant, lastWatered: Date.now() } : plant
+        plant.id === id
+          ? {
+              ...plant,
+              lastWatered: now,
+              wateringHistory: [now, ...plant.wateringHistory].slice(0, 12),
+            }
+          : plant
       );
       savePlants(updated);
       return updated;
     });
   }
 
-  // Remove a plant using filter (returns a new array)
+  // Remove a plant using filter
   function removePlant(id: string) {
     setPlants((current) => {
       const updated = current.filter((plant) => plant.id !== id);

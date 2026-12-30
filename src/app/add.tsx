@@ -12,13 +12,17 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
+import { Ionicons } from '@expo/vector-icons';
 import { usePlants } from '../context/PlantsContext';
+
+const QUICK_DAYS = [2, 3, 7, 14];
 
 export default function AddPlantScreen() {
   const { addPlant } = usePlants();
 
   const [name, setName] = useState('');
   const [place, setPlace] = useState('');
+  const [notes, setNotes] = useState('');
   const [everyDaysText, setEveryDaysText] = useState('3');
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
@@ -30,20 +34,21 @@ export default function AddPlantScreen() {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
       if (!permission.granted) {
         setPermissionMessage(
-          'Camera permission was refused. You can enable it in settings or choose from the gallery.'
+          'Camera permission was refused. Enable it in phone settings or choose a photo from the library.'
         );
         return;
       }
       const result = await ImagePicker.launchCameraAsync({
         allowsEditing: true,
-        quality: 0.7,
+        aspect: [4, 5],
+        quality: 0.75,
       });
       if (!result.canceled && result.assets.length > 0) {
         setPhotoUri(result.assets[0].uri);
       }
     } catch (error) {
       setPermissionMessage(
-        'Camera is unavailable on this device. You can choose a photo from the gallery.'
+        'Camera is not available on this device. You can choose a photo from the library.'
       );
     }
   }
@@ -53,18 +58,19 @@ export default function AddPlantScreen() {
     try {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
-        setPermissionMessage('Gallery permission was refused.');
+        setPermissionMessage('Photo library permission was refused.');
         return;
       }
       const result = await ImagePicker.launchImageLibraryAsync({
         allowsEditing: true,
-        quality: 0.7,
+        aspect: [4, 5],
+        quality: 0.75,
       });
       if (!result.canceled && result.assets.length > 0) {
         setPhotoUri(result.assets[0].uri);
       }
     } catch (error) {
-      setPermissionMessage('Could not open the photo gallery.');
+      setPermissionMessage('Could not open the photo library.');
     }
   }
 
@@ -78,11 +84,15 @@ export default function AddPlantScreen() {
       return;
     }
     if (trimmedPlace === '') {
-      setErrorMessage('Please enter a place (for example "Bedroom window").');
+      setErrorMessage(
+        'Please enter where the plant is placed (e.g. Bedroom window).'
+      );
       return;
     }
     if (!Number.isInteger(parsedDays) || parsedDays <= 0) {
-      setErrorMessage('Watering frequency must be a positive whole number.');
+      setErrorMessage(
+        'Watering frequency must be a whole number greater than 0.'
+      );
       return;
     }
 
@@ -92,6 +102,7 @@ export default function AddPlantScreen() {
       place: trimmedPlace,
       everyDays: parsedDays,
       photoUri,
+      notes: notes.trim(),
     });
 
     router.back();
@@ -128,7 +139,33 @@ export default function AddPlantScreen() {
           }}
         />
 
+        <Text style={styles.label}>Care note (optional)</Text>
+        <TextInput
+          style={styles.input}
+          placeholder="e.g. Indirect light"
+          value={notes}
+          onChangeText={setNotes}
+        />
+
         <Text style={styles.label}>Water every (days)</Text>
+        <View style={styles.chipRow}>
+          {QUICK_DAYS.map((days) => {
+            const selected = everyDaysText === String(days);
+            return (
+              <Pressable
+                key={days}
+                onPress={() => setEveryDaysText(String(days))}
+                style={[styles.chip, selected && styles.chipSelected]}
+              >
+                <Text
+                  style={[styles.chipText, selected && styles.chipTextSelected]}
+                >
+                  {days}d
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
         <TextInput
           style={styles.input}
           keyboardType="number-pad"
@@ -141,16 +178,18 @@ export default function AddPlantScreen() {
 
         <Text style={styles.label}>Photo</Text>
         <View style={styles.photoRow}>
-          <Pressable style={styles.cameraBtn} onPress={handleTakePhoto}>
-            <Text style={styles.cameraBtnText}>Take photo</Text>
+          <Pressable style={styles.photoBtn} onPress={handleTakePhoto}>
+            <Ionicons name="camera" size={18} color="#FFFFFF" />
+            <Text style={styles.photoBtnText}>Camera</Text>
           </Pressable>
           <Pressable style={styles.galleryBtn} onPress={handlePickFromGallery}>
-            <Text style={styles.galleryBtnText}>Gallery</Text>
+            <Ionicons name="images" size={18} color="#000000" />
+            <Text style={styles.galleryBtnText}>Library</Text>
           </Pressable>
         </View>
 
         {permissionMessage !== '' && (
-          <Text style={styles.warning}>{permissionMessage}</Text>
+          <Text style={styles.warningText}>{permissionMessage}</Text>
         )}
 
         {photoUri && (
@@ -158,11 +197,11 @@ export default function AddPlantScreen() {
         )}
 
         {errorMessage !== '' && (
-          <Text style={styles.error}>{errorMessage}</Text>
+          <Text style={styles.errorText}>{errorMessage}</Text>
         )}
 
-        <Pressable style={styles.saveBtn} onPress={handleSave}>
-          <Text style={styles.saveBtnText}>Save plant</Text>
+        <Pressable style={styles.saveButton} onPress={handleSave}>
+          <Text style={styles.saveButtonText}>Add Plant</Text>
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -175,42 +214,61 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontWeight: '600',
+    color: '#000000',
     marginTop: 14,
     marginBottom: 6,
   },
   input: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 11,
-    fontSize: 16,
-  },
-  photoRow: { flexDirection: 'row', gap: 10 },
-  cameraBtn: {
-    flex: 1,
-    backgroundColor: '#007AFF',
-    borderRadius: 10,
+    borderRadius: 12,
+    paddingHorizontal: 14,
     paddingVertical: 12,
-    alignItems: 'center',
+    fontSize: 16,
+    color: '#000000',
   },
-  cameraBtnText: { color: '#FFFFFF', fontWeight: '600' },
-  galleryBtn: {
+  chipRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
+  chip: {
     flex: 1,
     backgroundColor: '#E5E5EA',
-    borderRadius: 10,
-    paddingVertical: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
     alignItems: 'center',
   },
-  galleryBtnText: { color: '#000000', fontWeight: '600' },
-  preview: { width: '100%', height: 180, borderRadius: 12, marginTop: 12 },
-  warning: { color: '#FF3B30', fontSize: 13, marginTop: 10 },
-  error: { color: '#FF3B30', fontSize: 14, fontWeight: '600', marginTop: 14 },
-  saveBtn: {
-    backgroundColor: '#248A3D',
+  chipSelected: { backgroundColor: '#248A3D' },
+  chipText: { fontSize: 14, fontWeight: '600', color: '#000000' },
+  chipTextSelected: { color: '#FFFFFF' },
+  photoRow: { flexDirection: 'row', gap: 10 },
+  photoBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    backgroundColor: '#007AFF',
     borderRadius: 12,
-    paddingVertical: 14,
+    paddingVertical: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  photoBtnText: { color: '#FFFFFF', fontWeight: '600', fontSize: 15 },
+  galleryBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    backgroundColor: '#E5E5EA',
+    borderRadius: 12,
+    paddingVertical: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  galleryBtnText: { color: '#000000', fontWeight: '600', fontSize: 15 },
+  preview: { width: '100%', height: 190, borderRadius: 14, marginTop: 12 },
+  warningText: { color: '#FF3B30', fontSize: 13, marginTop: 10 },
+  errorText: { color: '#FF3B30', fontSize: 14, fontWeight: '600', marginTop: 14 },
+  saveButton: {
+    backgroundColor: '#248A3D',
+    borderRadius: 14,
+    paddingVertical: 15,
     alignItems: 'center',
     marginTop: 22,
   },
-  saveBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
+  saveButtonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
 });

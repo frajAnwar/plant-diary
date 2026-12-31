@@ -1,22 +1,30 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../../context/ThemeContext';
 
 export default function TabsLayout() {
+  const { isDark, colors, toggleTheme } = useTheme();
+
   return (
     <Tabs
       screenOptions={{
-        headerStyle: { backgroundColor: '#F2F2F7' },
-        headerTintColor: '#000000',
-        headerTitleStyle: { fontWeight: '700', fontSize: 22 },
+        headerStyle: {
+          backgroundColor: colors.background,
+        },
+        headerTintColor: colors.text,
+        headerTitleStyle: {
+          fontWeight: '700',
+          fontSize: 22,
+        },
         headerShadowVisible: false,
-        sceneStyle: { backgroundColor: '#F2F2F7' },
-        tabBarActiveTintColor: '#248A3D',
-        tabBarInactiveTintColor: '#8E8E93',
+        sceneStyle: { backgroundColor: colors.background },
+        tabBarActiveTintColor: colors.green,
+        tabBarInactiveTintColor: colors.textSecondary,
         tabBarStyle: {
-          backgroundColor: '#FFFFFF',
-          borderTopColor: '#E5E5EA',
+          backgroundColor: colors.tabBar,
+          borderTopColor: colors.separator,
           borderTopWidth: StyleSheet.hairlineWidth,
           height: 68,
           paddingBottom: 10,
@@ -26,6 +34,25 @@ export default function TabsLayout() {
           fontSize: 11,
           fontWeight: '600',
         },
+        headerRight: () => (
+          <Pressable
+            onPress={toggleTheme}
+            accessibilityLabel={
+              isDark ? 'Switch to light mode' : 'Switch to dark mode'
+            }
+            style={({ pressed }) => [
+              styles.themeBtn,
+              { backgroundColor: colors.fill },
+              pressed && styles.pressed,
+            ]}
+          >
+            <Ionicons
+              name={isDark ? 'sunny' : 'moon'}
+              size={16}
+              color={colors.text}
+            />
+          </Pressable>
+        ),
       }}
     >
       <Tabs.Screen
@@ -36,11 +63,12 @@ export default function TabsLayout() {
             <Ionicons
               name={focused ? 'leaf' : 'leaf-outline'}
               size={size - 1}
-              color={focused ? '#248A3D' : '#8E8E93'}
+              color={focused ? colors.green : colors.textSecondary}
             />
           ),
         }}
       />
+
       <Tabs.Screen
         name="add"
         options={{
@@ -50,11 +78,12 @@ export default function TabsLayout() {
             <Ionicons
               name={focused ? 'add-circle' : 'add-circle-outline'}
               size={size}
-              color={focused ? '#248A3D' : '#8E8E93'}
+              color={focused ? colors.green : colors.textSecondary}
             />
           ),
         }}
       />
+
       <Tabs.Screen
         name="schedule"
         options={{
@@ -63,7 +92,7 @@ export default function TabsLayout() {
             <Ionicons
               name={focused ? 'calendar' : 'calendar-outline'}
               size={size - 1}
-              color={focused ? '#248A3D' : '#8E8E93'}
+              color={focused ? colors.green : colors.textSecondary}
             />
           ),
         }}
@@ -71,3 +100,17 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  themeBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 16,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+});

@@ -10,22 +10,26 @@ import {
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { usePlants } from '../../context/PlantsContext';
+import { useTheme } from '../../context/ThemeContext';
 import { needsWater } from '../../types/plant';
 import { PlantCard } from '../../components/PlantCard';
 
 export default function HomeScreen() {
   const { plants, isLoading } = usePlants();
+  const { colors } = useTheme();
 
   if (isLoading) {
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color="#248A3D" />
-        <Text style={styles.loadingText}>Loading your plants...</Text>
+      <View style={[styles.centered, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.green} />
+        <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
+          Loading your plants...
+        </Text>
       </View>
     );
   }
 
-  // Sort a new copy so plants needing water come first
+  // Sort a new copy so plants needing water appear first
   const sortedPlants = [...plants].sort((a, b) => {
     const aPriority = needsWater(a) ? 0 : 1;
     const bPriority = needsWater(b) ? 0 : 1;
@@ -33,40 +37,48 @@ export default function HomeScreen() {
   });
 
   return (
-    <View style={styles.screen}>
-      {sortedPlants.length === 0 ? (
-        <View style={styles.emptyWrapper}>
-          <Text style={styles.emptyTitle}>No Plants Yet</Text>
-          <Text style={styles.emptySubtitle}>
-            Add your first plant to track where it lives and when it needs
-            water.
-          </Text>
-          <Pressable
-            style={styles.addButton}
-            onPress={() => router.push('/add')}
-          >
-            <Ionicons name="add" size={20} color="#FFFFFF" />
-            <Text style={styles.addButtonText}>Add a Plant</Text>
-          </Pressable>
-        </View>
-      ) : (
-        <FlatList
-          data={sortedPlants}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContent}
-          renderItem={({ item }) => (
-            <PlantCard
-              plant={item}
-              onPress={() =>
-                router.push({
-                  pathname: '/plant/[id]',
-                  params: { id: item.id },
-                })
-              }
-            />
-          )}
-        />
-      )}
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <View style={styles.content}>
+        {sortedPlants.length === 0 ? (
+          <View style={styles.emptyWrapper}>
+            <Text style={[styles.emptyTitle, { color: colors.text }]}>
+              No Plants Yet
+            </Text>
+            <Text
+              style={[styles.emptySubtitle, { color: colors.textSecondary }]}
+            >
+              Add your first plant to track where it lives and when it needs
+              water.
+            </Text>
+            <Pressable
+              style={[styles.addButton, { backgroundColor: colors.green }]}
+              onPress={() => router.push('/add')}
+            >
+              <Ionicons name="add" size={20} color={colors.white} />
+              <Text style={[styles.addButtonText, { color: colors.white }]}>
+                Add a Plant
+              </Text>
+            </Pressable>
+          </View>
+        ) : (
+          <FlatList
+            data={sortedPlants}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={styles.listContent}
+            renderItem={({ item }) => (
+              <PlantCard
+                plant={item}
+                onPress={() =>
+                  router.push({
+                    pathname: '/plant/[id]',
+                    params: { id: item.id },
+                  })
+                }
+              />
+            )}
+          />
+        )}
+      </View>
     </View>
   );
 }
@@ -74,18 +86,22 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: '#F2F2F7',
+  },
+  content: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
   },
   centered: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F2F2F7',
+    padding: 24,
     gap: 12,
   },
   loadingText: {
     fontSize: 15,
-    color: '#8E8E93',
   },
   listContent: {
     padding: 16,
@@ -99,12 +115,10 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#000000',
     marginBottom: 8,
   },
   emptySubtitle: {
     fontSize: 15,
-    color: '#8E8E93',
     textAlign: 'center',
     lineHeight: 22,
     marginBottom: 24,
@@ -112,14 +126,12 @@ const styles = StyleSheet.create({
   addButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#248A3D',
     paddingHorizontal: 22,
     paddingVertical: 14,
     borderRadius: 999,
     gap: 6,
   },
   addButtonText: {
-    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
   },

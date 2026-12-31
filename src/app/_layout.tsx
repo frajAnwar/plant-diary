@@ -2,26 +2,46 @@ import React from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { PlantsProvider } from '../context/PlantsContext';
+import { ThemeProvider, useTheme } from '../context/ThemeContext';
 
-export default function RootLayout() {
+function RootNavigator() {
+  const { isDark, colors } = useTheme();
+
   return (
-    <PlantsProvider>
-      <StatusBar style="dark" />
+    <>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: '#F2F2F7' },
-          headerTintColor: '#007AFF',
-          headerTitleStyle: { color: '#000000', fontWeight: '600' },
+          headerStyle: { backgroundColor: colors.background },
+          headerTintColor: colors.blue,
+          headerTitleStyle: {
+            color: colors.text,
+            fontWeight: '600',
+            fontSize: 17,
+          },
           headerShadowVisible: false,
-          contentStyle: { backgroundColor: '#F2F2F7' },
+          contentStyle: { backgroundColor: colors.background },
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen
           name="plant/[id]"
-          options={{ title: 'Plant', headerBackTitle: 'My Plants' }}
+          options={{
+            title: 'Plant',
+            headerBackTitle: 'My Plants',
+          }}
         />
       </Stack>
-    </PlantsProvider>
+    </>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <ThemeProvider>
+      <PlantsProvider>
+        <RootNavigator />
+      </PlantsProvider>
+    </ThemeProvider>
   );
 }

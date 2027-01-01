@@ -18,10 +18,6 @@ Simple mobile app built with Expo, React Native, and TypeScript for the Mobile D
 | --- | --- | --- |
 | <img src="screenshots/home.png" width="220" alt="My Plants" /> | <img src="screenshots/add.png" width="220" alt="Add a Plant" /> | <img src="screenshots/details.png" width="220" alt="Plant Details" /> |
 
-## Demo video
-
-Add your 2 to 3 minute unlisted YouTube or Google Drive demo link here: [Demo video](https://your-video-link-here)
-
 ## How to run
 
 ```bash

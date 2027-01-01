@@ -16,6 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { usePlants } from '../../context/PlantsContext';
 import { useTheme } from '../../context/ThemeContext';
 import { ONE_DAY_MS, formatFullDate } from '../../types/plant';
+import { savePlantPhoto } from '../../utils/photos';
 
 const QUICK_DAYS = [2, 3, 7, 14];
 
@@ -100,7 +101,7 @@ export default function AddPlantScreen() {
     }
   }
 
-  function handleSave() {
+  async function handleSave() {
     const trimmedName = name.trim();
     const trimmedPlace = place.trim();
 
@@ -126,11 +127,13 @@ export default function AddPlantScreen() {
     setErrorMessage('');
     setPermissionMessage('');
 
+    const savedPhotoUri = photoUri ? await savePlantPhoto(photoUri) : null;
+
     addPlant({
       name: trimmedName,
       place: trimmedPlace,
       everyDays: numericDays,
-      photoUri,
+      photoUri: savedPhotoUri,
       notes: notes.trim(),
     });
 

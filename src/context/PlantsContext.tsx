@@ -7,6 +7,7 @@ import {
   requestNotificationPermission,
   schedulePlantReminder,
 } from '../utils/notifications';
+import { deletePlantPhoto } from '../utils/photos';
 
 const STORAGE_KEY = 'plant_diary_plants';
 const REMINDERS_KEY = 'plant_diary_reminders';
@@ -137,6 +138,8 @@ export function PlantsProvider({ children }: { children: React.ReactNode }) {
 
   // Remove a plant by id using filter (returns a new array)
   function removePlant(id: string) {
+    const existingPlant = plants.find((plant) => plant.id === id);
+
     setPlants((currentPlants) => {
       const updatedPlants = currentPlants.filter((plant) => plant.id !== id);
       savePlants(updatedPlants);
@@ -144,6 +147,9 @@ export function PlantsProvider({ children }: { children: React.ReactNode }) {
     });
 
     cancelPlantReminder(id);
+    if (existingPlant?.photoUri) {
+      deletePlantPhoto(existingPlant.photoUri);
+    }
   }
 
   // Enable or disable local watering reminder notifications

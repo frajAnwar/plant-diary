@@ -114,26 +114,24 @@ export function PlantsProvider({ children }: { children: React.ReactNode }) {
   // Update lastWatered and append to wateringHistory using map (returns a new array)
   function waterPlant(id: string) {
     const now = Date.now();
-    let wateredPlant: Plant | null = null;
+    const existingPlant = plants.find((plant) => plant.id === id);
 
     setPlants((currentPlants) => {
-      const updatedPlants = currentPlants.map((plant) => {
-        if (plant.id === id) {
-          wateredPlant = {
-            ...plant,
-            lastWatered: now,
-            wateringHistory: [now, ...plant.wateringHistory].slice(0, 12),
-          };
-          return wateredPlant;
-        }
-        return plant;
-      });
+      const updatedPlants = currentPlants.map((plant) =>
+        plant.id === id
+          ? {
+              ...plant,
+              lastWatered: now,
+              wateringHistory: [now, ...plant.wateringHistory].slice(0, 12),
+            }
+          : plant
+      );
       savePlants(updatedPlants);
       return updatedPlants;
     });
 
-    if (remindersEnabled && wateredPlant) {
-      schedulePlantReminder(wateredPlant);
+    if (remindersEnabled && existingPlant) {
+      schedulePlantReminder({ ...existingPlant, lastWatered: now });
     }
   }
 

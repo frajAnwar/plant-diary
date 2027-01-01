@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import { Plant } from '../types/plant';
+import { ONE_DAY_MS, Plant } from '../types/plant';
 
 // Configure how notifications appear when the app is open
 if (Platform.OS !== 'web') {
@@ -41,7 +41,9 @@ export async function schedulePlantReminder(plant: Plant): Promise<void> {
   try {
     await cancelPlantReminder(plant.id);
 
-    const seconds = Math.max(60, plant.everyDays * 24 * 60 * 60);
+    const nextWateringMs = plant.lastWatered + plant.everyDays * ONE_DAY_MS;
+    const remainingSeconds = Math.ceil((nextWateringMs - Date.now()) / 1000);
+    const seconds = Math.max(60, remainingSeconds);
 
     await Notifications.scheduleNotificationAsync({
       identifier: `water-${plant.id}`,

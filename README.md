@@ -16,7 +16,7 @@ Simple mobile app built with Expo, React Native, and TypeScript for the Mobile D
 
 | My Plants | Add a Plant | Plant Details |
 | --- | --- | --- |
-| ![My Plants](screenshots/home.png) | ![Add a Plant](screenshots/add.png) | ![Plant Details](screenshots/details.png) |
+| <img src="screenshots/home.png" width="220" alt="My Plants" /> | <img src="screenshots/add.png" width="220" alt="Add a Plant" /> | <img src="screenshots/details.png" width="220" alt="Plant Details" /> |
 
 ## Demo video
 

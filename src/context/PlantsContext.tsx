@@ -176,7 +176,7 @@ export function PlantsProvider({ children }: { children: React.ReactNode }) {
     return {
       ok: true,
       message: `Scheduled reminders for ${plants.length} ${
-        plants.length === 1 ? 'specimen' : 'specimens'
+        plants.length === 1 ? 'plant' : 'plants'
       }.`,
     };
   }

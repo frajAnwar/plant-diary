@@ -7,119 +7,220 @@ import { useTheme } from '../context/ThemeContext';
 interface PlantCardProps {
   plant: Plant;
   onPress: () => void;
+  onQuickWater: () => void;
 }
 
-export function PlantCard({ plant, onPress }: PlantCardProps) {
-  const { colors } = useTheme();
+export function PlantCard({ plant, onPress, onQuickWater }: PlantCardProps) {
+  const { isDark, colors } = useTheme();
   const thirsty = needsWater(plant);
   const daysLeft = getDaysRemaining(plant);
-  const frequency =
-    plant.everyDays === 1 ? 'Every day' : `Every ${plant.everyDays} days`;
+  const hasPhoto = Boolean(plant.photoUri);
 
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [
-        styles.row,
-        { backgroundColor: colors.card },
-        pressed && styles.pressed,
+        styles.tile,
+        {
+          backgroundColor: colors.card,
+        },
+        pressed && styles.tilePressed,
       ]}
     >
-      {plant.photoUri ? (
-        <Image source={{ uri: plant.photoUri }} style={styles.thumb} />
+      {hasPhoto ? (
+        <Image source={{ uri: plant.photoUri! }} style={styles.fullPhoto} />
       ) : (
         <View
           style={[
-            styles.thumbPlaceholder,
-            { backgroundColor: colors.greenTint },
+            styles.emptyPhotoCanvas,
+            { backgroundColor: isDark ? '#1C1C1E' : '#FFFFFF' },
           ]}
         >
-          <Ionicons name="leaf" size={26} color={colors.green} />
+          <View
+            style={[
+              styles.leafBadge,
+              { backgroundColor: colors.greenTint },
+            ]}
+          >
+            <Ionicons name="leaf" size={30} color={colors.green} />
+          </View>
         </View>
       )}
 
-      <View style={styles.info}>
-        <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
+      {/* Subtle dark overlay at bottom when displaying a real photo */}
+      {hasPhoto && <View style={styles.photoScrim} />}
+
+      {/* Top row: floating status pill + quick-water droplet when thirsty */}
+      <View style={styles.topOverlay}>
+        <View
+          style={[
+            styles.statusPill,
+            thirsty
+              ? { backgroundColor: colors.red }
+              : hasPhoto
+              ? styles.frostedPillDark
+              : { backgroundColor: colors.fill },
+          ]}
+        >
+          <Ionicons
+            name={thirsty ? 'water' : 'time-outline'}
+            size={12}
+            color={
+              thirsty || hasPhoto ? colors.white : colors.textSecondary
+            }
+          />
+          <Text
+            style={[
+              styles.statusText,
+              {
+                color:
+                  thirsty || hasPhoto ? colors.white : colors.text,
+              },
+            ]}
+          >
+            {thirsty ? 'Needs water' : `${daysLeft}d`}
+          </Text>
+        </View>
+
+        {thirsty && (
+          <Pressable
+            onPress={(event) => {
+              event.stopPropagation();
+              onQuickWater();
+            }}
+            accessibilityLabel={`Mark ${plant.name} as watered`}
+            style={({ pressed }) => [
+              styles.waterBubble,
+              { backgroundColor: colors.blue },
+              pressed && styles.pressed,
+            ]}
+          >
+            <Ionicons name="water" size={14} color={colors.white} />
+          </Pressable>
+        )}
+      </View>
+
+      {/* Bottom info overlay */}
+      <View style={styles.bottomOverlay}>
+        <Text
+          style={[
+            styles.name,
+            { color: hasPhoto ? colors.white : colors.text },
+          ]}
+          numberOfLines={1}
+        >
           {plant.name}
         </Text>
         <Text
-          style={[styles.place, { color: colors.textSecondary }]}
-          numberOfLines={1}
-        >
-          {plant.place} • {frequency}
-        </Text>
-        <View
           style={[
-            styles.badge,
+            styles.place,
             {
-              backgroundColor: thirsty ? colors.redTint : colors.greenTint,
+              color: hasPhoto
+                ? 'rgba(255,255,255,0.82)'
+                : colors.textSecondary,
             },
           ]}
+          numberOfLines={1}
         >
-          <Text
-            style={[
-              styles.badgeText,
-              { color: thirsty ? colors.red : colors.green },
-            ]}
-          >
-            {thirsty ? 'Needs water' : `In ${daysLeft}d`}
-          </Text>
-        </View>
+          {plant.place}
+        </Text>
       </View>
-
-      <Ionicons
-        name="chevron-forward"
-        size={18}
-        color={colors.textSecondary}
-      />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
+  tile: {
+    flex: 1,
+    aspectRatio: 0.82,
+    borderRadius: 22,
+    overflow: 'hidden',
+    position: 'relative',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  tilePressed: {
+    opacity: 0.88,
+    transform: [{ scale: 0.98 }],
+  },
+  fullPhoto: {
+    width: '100%',
+    height: '100%',
+  },
+  emptyPhotoCanvas: {
+    width: '100%',
+    height: '100%',
     alignItems: 'center',
-    borderRadius: 16,
-    padding: 12,
-    marginBottom: 12,
-    gap: 12,
+    justifyContent: 'center',
+    paddingBottom: 34,
   },
-  pressed: {
-    opacity: 0.82,
-  },
-  thumb: {
-    width: 68,
-    height: 68,
-    borderRadius: 12,
-  },
-  thumbPlaceholder: {
-    width: 68,
-    height: 68,
-    borderRadius: 12,
+  leafBadge: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  info: {
-    flex: 1,
+  photoScrim: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 92,
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+  },
+  topOverlay: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    right: 10,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 6,
+  },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 999,
+    gap: 4,
+  },
+  frostedPillDark: {
+    backgroundColor: 'rgba(0, 0, 0, 0.52)',
+  },
+  statusText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  waterBubble: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bottomOverlay: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    bottom: 12,
   },
   name: {
-    fontSize: 17,
-    fontWeight: '600',
+    fontSize: 16,
+    fontWeight: '700',
+    letterSpacing: -0.2,
   },
   place: {
     fontSize: 13,
-    marginTop: 3,
+    fontWeight: '500',
+    marginTop: 2,
   },
-  badge: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: 999,
-    marginTop: 6,
-  },
-  badgeText: {
-    fontSize: 12,
-    fontWeight: '600',
+  pressed: {
+    opacity: 0.78,
   },
 });
